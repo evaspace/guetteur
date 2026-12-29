@@ -10,6 +10,10 @@ moodle.epita.fr: 2 exams or tests since 2026-09-01.
 2026-11-24  Test à distance  QCM2  [physique/S1/Mécanique]
 ```
 
+The same command on the sample calendar of this repository, with events in three languages:
+
+![Terminal output of guetteur on examples/school.ics: out of seven events it keeps a quiz that opens and closes, a midterm, a partiel and a Klausur, and leaves out the lecture and the library](docs/run.png)
+
 Exam dates at a school are scattered: the Moodle calendar has the online tests (one event when a test opens,
 one when it closes), the planning has the exam weeks, and the rest only comes by mail (« les examens auront
 lieu la semaine du 26/10 »). guetteur reads the three, keeps what looks like an exam, merges duplicates and
