@@ -96,6 +96,13 @@ class ExamDates(unittest.TestCase):
 
 
 class English(unittest.TestCase):
+    def test_sample_calendar(self):
+        text = (Path(__file__).resolve().parent.parent / 'examples/school.ics').read_text(encoding='utf-8')
+        found = ed.candidates(ed.parse_ics(text), 'ics', {}, ed.date(2027, 1, 1))
+        self.assertEqual([(f['titre'], f['type']) for f in found],
+                         [('Quiz 3: Limits', 'Test à distance'), ('Midterm: Electronics', 'Examen'),
+                          ('Partiel de physique', 'Examen'), ('Klausur Informatik', 'Examen')])
+
     def test_moodle_in_english(self):
         ics = ('BEGIN:VCALENDAR\nBEGIN:VEVENT\nSUMMARY:Quiz 3 opens\nDTSTART:20270110T080000Z\nEND:VEVENT\n'
                'BEGIN:VEVENT\nSUMMARY:Quiz 3 closes\nDTSTART:20270112T080000Z\nEND:VEVENT\n'

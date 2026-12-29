@@ -174,7 +174,7 @@ def candidates(events, source, ecues, since):
             continue
         title = re.sub(r'\s*\((EVAL|EXAMEN)\)\s*$', '', ev.get('summary', '').strip(), flags=re.I)
         title = PHASE.sub('', title)
-        kind = 'Examen' if re.search(r'type:\s*examen|\beval\b|examen|partiel|final|midterm', text, re.I) else 'Test à distance'
+        kind = 'Examen' if re.search(r'type:\s*examen|\beval\b|examen|partiel|final|midterm|\bexam\b|klausur|pr[uü]fung|parcial|esame|tentamen', text, re.I) else 'Test à distance'
         item = {'debut': ev['start'].isoformat()}
         if ev['end'] != ev['start']:
             item['fin'] = ev['end'].isoformat()
