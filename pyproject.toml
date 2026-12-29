@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "guetteur"
-version = "0.1.0"
+version = "0.2.0"
 description = "Find exam and test dates in Moodle / school iCal feeds and in a Microsoft 365 school mailbox"
 readme = "README.md"
 license = { text = "MIT" }
@@ -13,6 +13,7 @@ requires-python = ">=3.9"
 
 [project.scripts]
 guetteur = "guetteur:main"
+school-mail = "epita_mail:main"
 epita-mail = "epita_mail:main"
 
 [project.urls]

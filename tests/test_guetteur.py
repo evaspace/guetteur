@@ -7,6 +7,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import guetteur as ed  # noqa: E402
 
+ed.TZ = ed.ZoneInfo('Europe/Paris')
+
 ICS = """BEGIN:VCALENDAR\r
 BEGIN:VEVENT\r
 SUMMARY:Analyse : primitives\\, intégrales et suites (EVAL)\r
@@ -91,6 +93,15 @@ class ExamDates(unittest.TestCase):
             items = json.loads(out.read_text(encoding='utf-8'))
             self.assertEqual([i['debut'] for i in items], ['2026-12-07', '2026-12-14'])  # second run adds nothing
             self.assertEqual(items[0]['source'], 'planning.example')
+
+
+class English(unittest.TestCase):
+    def test_moodle_in_english(self):
+        ics = ('BEGIN:VCALENDAR\nBEGIN:VEVENT\nSUMMARY:Quiz 3 opens\nDTSTART:20270110T080000Z\nEND:VEVENT\n'
+               'BEGIN:VEVENT\nSUMMARY:Quiz 3 closes\nDTSTART:20270112T080000Z\nEND:VEVENT\n'
+               'BEGIN:VEVENT\nSUMMARY:Lecture\nDTSTART:20270112T080000Z\nEND:VEVENT\nEND:VCALENDAR')
+        [found] = ed.candidates(ed.parse_ics(ics), 'moodle.example.edu', {}, ed.date(2026, 9, 1))
+        self.assertEqual((found['titre'], found['debut'], found['fin']), ('Quiz 3', '2027-01-10', '2027-01-12'))
 
 
 if __name__ == '__main__':

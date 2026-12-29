@@ -5,7 +5,7 @@
 
 iCal URLs can also come from the GUETTEUR_ICS environment variable (space-separated), which keeps these
 secret links out of `ps` and shell history. --mail reads the Microsoft 365 mailbox set up with
-`epita-mail login` (see epita_mail.py). Without --merge it prints what it found; with --merge it adds the
+`school-mail login` (see epita_mail.py). Without --merge it prints what it found; with --merge it adds the
 new dates to a JSON array file and prints only the new ones.
 """
 import argparse
@@ -14,15 +14,16 @@ import os
 import re
 import sys
 import unicodedata
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 
-__version__ = '0.1.0'
-TZ = ZoneInfo('Europe/Paris')
-EXAM = re.compile(r'\b(examen|exam|eval|partiel|midterm|final|test|contr[oô]le|qcm|rattrapage)', re.I)
+__version__ = '0.2.0'
+TZ = None  # None: time zone of this computer
+EXAM = re.compile(r'\b(examen|exam|eval|partiel|midterm|final|test|contr[oô]le|qcm|rattrapage|quiz|assessment|resit|'
+                  r'klausur|pr[uü]fung|parcial|esame|tentamen)', re.I)
 STOP = {'et', 'de', 'des', 'du', 'la', 'le', 'les', 'l', 'd', 'a', 'en', 's1', 's2'}
 
 
@@ -62,12 +63,12 @@ def to_date(value):
         return datetime.strptime(value, '%Y%m%d').date()
     dt = datetime.strptime(value[:15], '%Y%m%dT%H%M%S')
     if value.endswith('Z'):
-        return dt.replace(tzinfo=ZoneInfo('UTC')).astimezone(TZ).date()
-    return dt.date()  # TZID=Europe/Paris or floating: already local
+        return dt.replace(tzinfo=timezone.utc).astimezone(TZ).date()
+    return dt.date()  # TZID or floating: already local
 
 
 # Moodle sends one event when a test opens and one when it closes: merged into one item
-PHASE = re.compile(r"\s+(s[’']ouvre|se termine|doit [eê]tre achev[ée]e?)\s*$", re.I)
+PHASE = re.compile(r"\s+(s[’']ouvre|se termine|doit [eê]tre achev[ée]e?|opens|closes|is due|should be completed)\s*$", re.I)
 
 
 def ecue_for(text, ecues):
@@ -110,7 +111,7 @@ def _year(day, month, sent, year=None):
 def mail_event(subject, body, sent):
     """Pseudo-iCal event {summary, categories, start, end} from one Moodle mail (French), else None.
     subject: decoded Subject; body: plain text; sent: date of the mail."""
-    subject = re.sub(r'\s+', ' ', re.sub(r'^\s*\[EPITA\]\s*', '', subject)).strip()  # \s+ also eats non-breaking spaces
+    subject = re.sub(r'\s+', ' ', re.sub(r'^\s*\[[^\]]{1,20}\]\s*', '', subject)).strip()  # \s+ also eats non-breaking spaces
     if re.match(r'^(re|tr|fwd?)\s*:', subject, re.I) or GRADES.search(subject + ' ' + body[:600]):
         return None
     m = OPENING.match(subject)  # « Ouverture le lundi 5 octobre 2026, 07:00 : Test 1 FR : ECUE DP »
@@ -222,13 +223,16 @@ def fetch_ics(url):
 def main(argv=None):
     ap = argparse.ArgumentParser(prog='guetteur', description=__doc__.split('\n')[0])
     ap.add_argument('--ics', action='append', default=[], metavar='URL', help='iCal feed (repeatable; also $GUETTEUR_ICS)')
-    ap.add_argument('--mail', action='store_true', help='also read the mailbox set up with `epita-mail login`')
+    ap.add_argument('--mail', action='store_true', help='also read the mailbox set up with `school-mail login`')
     ap.add_argument('--ecues', type=Path, help='JSON {"ecues": {id: title}, "aliases": {word: id}} to tag each date')
     ap.add_argument('--merge', type=Path, metavar='FILE', help='JSON array file: add the new dates to it')
     ap.add_argument('--since', type=date.fromisoformat, help='ignore dates before (default: 1 September of the school year)')
+    ap.add_argument('--tz', type=ZoneInfo, help='time zone, for example Europe/Paris (default: this computer)')
     ap.add_argument('--json', action='store_true', help='print JSON instead of lines')
     ap.add_argument('--version', action='version', version=__version__)
     args = ap.parse_args(argv)
+    global TZ
+    TZ = args.tz or TZ
     urls = args.ics + os.environ.get('GUETTEUR_ICS', '').split()
     if not urls and not args.mail:
         ap.error('give at least one --ics URL (or $GUETTEUR_ICS) or --mail')

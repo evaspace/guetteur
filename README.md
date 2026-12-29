@@ -24,6 +24,12 @@ students, whose exam calendar it refreshes twice a day. By [Morgan Pierrefeu](ht
 pip install git+https://github.com/evaspace/guetteur
 ```
 
+Without installing anything, with [uv](https://docs.astral.sh/uv/):
+
+```bash
+uvx --from git+https://github.com/evaspace/guetteur guetteur --ics URL
+```
+
 Or copy `guetteur.py` (and `epita_mail.py` for the mailbox). Python 3.9 or newer, no dependency.
 
 ## Use
@@ -38,8 +44,8 @@ guetteur --ics URL --json --since 2027-01-01
 iCal links hold a secret token. Pass them in `GUETTEUR_ICS` (space-separated) rather than on the command line,
 so they stay out of `ps` and shell history. guetteur never prints them: a source is named by its host.
 
-Moodle link: Calendrier > Exporter le calendrier > « Tous les cours », « Événements récents et à venir » >
-Obtenir l'URL du calendrier.
+Moodle link: Calendar > Export calendar > All courses, Recent and next 60 days > Get calendar URL. Any other
+iCal feed works too: Google Calendar, Outlook, a school planning.
 
 Each found date is:
 
@@ -65,13 +71,13 @@ else the first alias found. Without the file, no tag.
 
 ### Mailbox
 
-Microsoft 365 refuses IMAP with a password. `epita-mail` signs in with OAuth2 using Thunderbird's public client
+Microsoft 365 refuses IMAP with a password. `school-mail` signs in with OAuth2 using Thunderbird's public client
 id, so no app has to be registered at the school. Once, from any terminal (the browser can be on another
 machine):
 
 ```bash
-epita-mail login    # open the link, sign in, paste back the final https://localhost/?code=... address
-epita-mail check    # number of mails in INBOX
+school-mail login    # open the link, sign in, paste back the final https://localhost/?code=... address
+school-mail check    # number of mails in INBOX
 ```
 
 The refresh token is saved in `~/.config/epita-mail/token.json` (mode 600) and renewed on each run. It expires
@@ -86,9 +92,9 @@ announcing grades are skipped.
 
 ## How it works
 
-- A short RFC 5545 reader (unfolding, escapes, UTC to Paris time, exclusive all-day end).
-- An event counts when its title, description or category has an exam word (examen, partiel, QCM, test,
-  contrôle, rattrapage…). Moodle « s'ouvre » / « se termine » pairs become one date.
+- A short RFC 5545 reader (unfolding, escapes, UTC to local time, exclusive all-day end).
+- An event counts when its title, description or category has an exam word (exam, midterm, final, quiz,
+  test, assessment, examen, partiel, contrôle, QCM, Klausur, Prüfung, parcial, esame…). Moodle "opens" / "closes" pairs become one date.
 - Mails: the « Ouverture le lundi 5 octobre 2026, 07:00 : … » subject, else the first date in the subject or in
   a sentence with an exam word (« 5 octobre », « 26/10 », « semaine du 26/10 » = Monday to Friday). Without a
   year, the closest one after the mail.
@@ -97,9 +103,10 @@ announcing grades are skipped.
 
 ## Limits
 
-- Mail parsing reads French announcements as EPITA sends them. Other wording can be missed or misread: check the
-  output before trusting `--merge`.
-- Days are in Europe/Paris.
+- iCal feeds work in several languages. Mail parsing reads French announcements only, and other wording can be
+  missed or misread: check the output before trusting `--merge`.
+- Days are in the time zone of your computer. `--tz Europe/Paris` picks another one, for a server set to UTC.
+- Field names and `type` values in the JSON output are French.
 
 ## Tests
 
